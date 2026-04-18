@@ -1,0 +1,46 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run tests
+        run: npm test
+
+  docker-build:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Build Docker image
+        run: docker build -t cicd-demo:latest .
+
+      - name: Test Docker container
+        run: |
+          docker run -d -p 3000:3000 --name test-app cicd-demo:latest
+          sleep 5
+          curl http://localhost:3000/health
+          docker stop test-app
+          docker rm test-app
+
+      - name: Pipeline Success
+        run: echo "✅ CI/CD Pipeline completed successfully!"
